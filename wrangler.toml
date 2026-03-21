@@ -1,0 +1,15 @@
+name = "salah-times"
+main = "src/worker.py"
+compatibility_date = "2024-03-12"
+compatibility_flags = ["python_workers"]
+
+[triggers]
+crons = ["0 0 * * *"]
+
+# Uncomment and replace these values after creating a KV namespace:
+# bunx wrangler kv namespace create SALAH_KV
+# bunx wrangler kv namespace create SALAH_KV --preview
+[[kv_namespaces]]
+binding = "SALAH_KV"
+id = "6cd1a3c90de0433c87d73b84b9701e80"
+preview_id = "f51966b9ba7d4d2183346ba77e626789"

@@ -1,0 +1,168 @@
+# Salah Times
+
+Cloudflare Worker proxy for the Masjidal time-range API. It gives your mobile app a single endpoint for two screens:
+
+- today's salah and iqamah times
+- the full monthly timing list
+
+The worker is cache-first with Cloudflare KV and can be deployed automatically from GitHub Actions.
+
+## What This Repo Contains
+
+- `src/worker.py`: Cloudflare Python worker
+- `mobile_api_client.py`: small Python client for the worker API
+- `test_client.py`: end-to-end smoke test for the two mobile screens, API errors, and cache behavior
+- `cf-requirements.txt`: Python requirements bundled into the worker runtime
+- `wrangler.toml`: worker and KV configuration
+
+## Prerequisites
+
+- Cloudflare account with Workers enabled
+- A Masjidal masjid ID
+- Bun installed for Wrangler commands
+- Python 3.13+ and `uv` for the local smoke test
+
+## One-Time Setup
+
+### 1. Clone and enter the repo
+
+```bash
+git clone https://github.com/siddiki8/masjidal-salah-api.git
+cd masjidal-salah-api
+```
+
+### 2. Create local env files
+
+WSL or macOS:
+
+```bash
+cp .env.example .env
+cp .dev.vars.example .dev.vars
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item .dev.vars.example .dev.vars
+```
+
+Set your Masjidal masjid ID in both files:
+
+```env
+MASJID_ID=YOUR_MASJID_ID
+```
+
+### 3. Create Cloudflare KV namespaces
+
+```bash
+bunx wrangler kv namespace create SALAH_KV
+bunx wrangler kv namespace create SALAH_KV --preview
+```
+
+Copy the returned IDs into `wrangler.toml`:
+
+- `id`: production namespace ID
+- `preview_id`: local preview namespace ID
+
+## Run Locally
+
+### 1. Start the worker
+
+```bash
+bunx wrangler dev
+```
+
+The worker will be available at `http://127.0.0.1:8787`.
+
+### 2. Run the mobile smoke test
+
+WSL or macOS:
+
+```bash
+uv venv .venv --python python3
+uv pip install --python .venv/bin/python -r cf-requirements.txt
+uv run --python .venv/bin/python test_client.py
+```
+
+Windows PowerShell:
+
+```powershell
+uv venv .venv --python python
+uv pip install --python .venv\Scripts\python.exe -r cf-requirements.txt
+uv run --python .venv\Scripts\python.exe test_client.py
+```
+
+What the test verifies:
+
+- monthly salah and iqamah payload structure
+- today's salah and iqamah entry exists
+- invalid date returns `400`
+- reversed date range returns `400`
+- cache header behaves as expected with `X-Cache-Status`
+
+Optional test overrides:
+
+- `SALAH_TIMES_BASE_URL`: point the test at a different worker base URL
+- `SALAH_TIMES_TEST_DATE`: force the "today" check with `YYYY-MM-DD`
+
+## Deploy Manually
+
+Set the production secret once:
+
+```bash
+bunx wrangler secret put MASJID_ID
+```
+
+Deploy the worker:
+
+```bash
+bunx wrangler deploy
+```
+
+## CI/CD
+
+GitHub Actions is configured to:
+
+- run on every push and pull request
+- start the worker locally in CI
+- run `test_client.py` against the live local worker
+- deploy automatically on pushes to `main`
+
+Create these GitHub repository secrets before enabling deployments:
+
+- `CLOUDFLARE_API_TOKEN`: API token with Workers and KV permissions
+- `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID
+- `MASJID_ID`: the production Masjidal masjid ID
+
+Recommended Cloudflare API token permissions:
+
+- `Account.Workers Scripts:Edit`
+- `Account.Workers KV Storage:Edit`
+- `Zone.Zone:Read` if your setup requires zone lookups
+
+## First Production Push
+
+1. Fill in `wrangler.toml` with your real KV namespace IDs.
+2. Add the three GitHub secrets.
+3. Commit the repo.
+4. Push to `main`.
+5. Confirm the `CI/CD` workflow passes and the deploy job completes.
+
+## Operational Notes
+
+- The worker serves from KV when cached data exists.
+- The daily cron refreshes the current month payload.
+- Local `wrangler dev` does not auto-run scheduled jobs; trigger them manually if needed:
+
+```bash
+curl "http://127.0.0.1:8787/cdn-cgi/handler/scheduled"
+```
+
+## API Reference
+
+- `GET /api/time-range`
+- `GET /`
+- Query params: `from_date`, `to_date`, `masjid_detail`
+
+Full request and response details are in `API_SPEC.md`.

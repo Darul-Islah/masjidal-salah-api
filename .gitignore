@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local environment
+.env
+.dev.vars
+
+# Wrangler
+.wrangler/

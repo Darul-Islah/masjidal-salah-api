@@ -1,0 +1,89 @@
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: salah-times-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Prepare local worker env
+        run: |
+          cat <<EOF > .dev.vars
+          MASJID_ID=${{ secrets.MASJID_ID }}
+          EOF
+
+      - name: Install Python test dependencies
+        run: |
+          uv venv .venv --python 3.13
+          uv pip install --python .venv/bin/python -r cf-requirements.txt
+
+      - name: Run local worker smoke test
+        run: |
+          set -euo pipefail
+          bunx wrangler dev > wrangler.log 2>&1 &
+          WRANGLER_PID=$!
+          cleanup() {
+            kill "$WRANGLER_PID"
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8787/ > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+
+          curl --silent --fail http://127.0.0.1:8787/ > /dev/null
+          uv run --python .venv/bin/python test_client.py
+
+      - name: Show Wrangler log on failure
+        if: failure()
+        run: cat wrangler.log
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Deploy worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          secrets: |
+            MASJID_ID
+        env:
+          MASJID_ID: ${{ secrets.MASJID_ID }}
