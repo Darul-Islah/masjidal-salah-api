@@ -147,6 +147,18 @@ Recommended Cloudflare API token permissions:
 - `Account.Workers KV Storage:Edit`
 - `Zone.Zone:Read` if your setup requires zone lookups
 
+## Who Can Use Each Copy
+
+The personal copy is public. The Darul Islah copy has no public address, so outsiders can't run up its usage. To let another Worker on the Darul Islah Cloudflare account use it, add a service binding to that Worker's `wrangler.jsonc`:
+
+```jsonc
+"services": [{ "binding": "PRAYER_API", "service": "salah-times" }]
+```
+
+Then call `env.PRAYER_API.fetch("https://salah-times.internal/?from_date=2026-12-01&to_date=2026-12-31")`. The hostname can be anything; the paths and parameters are the same as the public API.
+
+An app outside that Cloudflare account can't connect this way.
+
 ## First Production Push
 
 1. Fill in `wrangler.toml` with your real KV namespace IDs.
