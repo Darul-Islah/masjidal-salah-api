@@ -19,6 +19,11 @@ preview_id = "f51966b9ba7d4d2183346ba77e626789"
 [env.org]
 name = "salah-times"
 account_id = "e3ae72d6e65ae4c1039a15185da170e0"
+# No public address: only Workers on the same account that declare a service
+# binding to salah-times (the Darul Islah website does) can call this copy.
+# Don't add routes here or turn these on; anyone could then run up its usage.
+workers_dev = false
+preview_urls = false
 
 [[env.org.kv_namespaces]]
 binding = "SALAH_KV"
