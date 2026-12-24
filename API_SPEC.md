@@ -16,7 +16,7 @@ The worker is cache-first:
 - Response format: `application/json`
 - CORS: enabled with `Access-Control-Allow-Origin: *`
 - Required env var: `MASJID_ID`
-- Cache header: `X-Cache-Status` with `HIT`, `MISS`, or `BYPASS`
+- Cache header: `X-Cache-Status` with `HIT`, `MISS`, or `BYPASS` (also `REFRESHED` or `STALE` on the Darul Islah copy)
 
 ## Query Parameters
 
@@ -37,6 +37,11 @@ GET /api/time-range?from_date=2026-03-01&to_date=2026-03-31
 - `HIT`: payload came from KV
 - `MISS`: payload came from Masjidal and was written into KV
 - `BYPASS`: payload came from Masjidal because no `SALAH_KV` binding is configured
+
+By default a saved payload is kept for good. When `CACHE_MAX_AGE_SECONDS` is set, as it is on the Darul Islah copy, a payload older than that is fetched again:
+
+- `REFRESHED`: the saved payload was too old, so it was fetched again and saved
+- `STALE`: it was too old, but Masjidal failed or sent no times, so the saved payload was served
 
 ## KV Setup
 
