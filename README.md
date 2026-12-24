@@ -27,7 +27,7 @@ The worker is cache-first with Cloudflare KV and can be deployed automatically f
 ### 1. Clone and enter the repo
 
 ```bash
-git clone https://github.com/siddiki8/masjidal-salah-api.git
+git clone https://github.com/Darul-Islah/masjidal-salah-api.git
 cd masjidal-salah-api
 ```
 
@@ -127,12 +127,18 @@ GitHub Actions is configured to:
 - run on every push and pull request
 - start the worker locally in CI
 - run `test_client.py` against the live local worker
-- deploy automatically on pushes to `main`
+- deploy automatically on pushes to `main`, to two Cloudflare accounts
+
+The two copies are independent, each with its own cache:
+
+- **personal** (top level of `wrangler.toml`): other services use this one, so keep it running
+- **Darul Islah** (`[env.org]`): add `--env org` to Wrangler commands
 
 Create these GitHub repository secrets before enabling deployments:
 
-- `CLOUDFLARE_API_TOKEN`: API token with Workers and KV permissions
-- `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID
+- `CLOUDFLARE_API_TOKEN`: API token for the personal account, with Workers and KV permissions
+- `CLOUDFLARE_ACCOUNT_ID`: the personal account ID
+- `ORG_CLOUDFLARE_API_TOKEN`: API token for the Darul Islah account, with the same permissions
 - `MASJID_ID`: the production Masjidal masjid ID
 
 Recommended Cloudflare API token permissions:
@@ -144,7 +150,7 @@ Recommended Cloudflare API token permissions:
 ## First Production Push
 
 1. Fill in `wrangler.toml` with your real KV namespace IDs.
-2. Add the three GitHub secrets.
+2. Add the four GitHub secrets.
 3. Commit the repo.
 4. Push to `main`.
 5. Confirm the `CI/CD` workflow passes and the deploy job completes.
