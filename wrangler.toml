@@ -13,3 +13,13 @@ crons = ["0 0 * * *"]
 binding = "SALAH_KV"
 id = "6cd1a3c90de0433c87d73b84b9701e80"
 preview_id = "f51966b9ba7d4d2183346ba77e626789"
+
+# The settings above are the personal account's copy, which other services use.
+# This is a second copy on the Darul Islah account. Deploy it with --env org.
+[env.org]
+name = "salah-times"
+account_id = "e3ae72d6e65ae4c1039a15185da170e0"
+
+[[env.org.kv_namespaces]]
+binding = "SALAH_KV"
+id = "b4fc4266b292455da9c6b137c7547e32"

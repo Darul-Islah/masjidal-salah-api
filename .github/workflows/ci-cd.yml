@@ -73,11 +73,24 @@ jobs:
         if: failure()
         run: cat wrangler.log
 
+  # Two independent copies: one failing never stops the other.
   deploy:
+    name: deploy (${{ matrix.account }})
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - account: personal
+            wrangler_env: ''
+            token_secret: CLOUDFLARE_API_TOKEN
+          - account: darul-islah
+            wrangler_env: org
+            token_secret: ORG_CLOUDFLARE_API_TOKEN
+            account_id: e3ae72d6e65ae4c1039a15185da170e0
 
     steps:
       - name: Check out repository
@@ -90,9 +103,15 @@ jobs:
 
       - name: Deploy worker
         run: |
-          printf '%s' "$MASJID_ID" | bunx wrangler secret put MASJID_ID
-          bunx wrangler deploy
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::The ${{ matrix.token_secret }} or account ID secret is missing."
+            exit 1
+          fi
+          printf '%s' "$MASJID_ID" | bunx wrangler secret put MASJID_ID --env="$WRANGLER_ENV"
+          bunx wrangler deploy --env="$WRANGLER_ENV"
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_ENV: ${{ matrix.wrangler_env }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets[matrix.token_secret] }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ matrix.account_id || secrets.CLOUDFLARE_ACCOUNT_ID }}
           MASJID_ID: ${{ secrets.MASJID_ID }}
