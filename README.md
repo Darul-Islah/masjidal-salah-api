@@ -11,6 +11,7 @@ The worker is cache-first with Cloudflare KV and can be deployed automatically f
 
 - `src/worker.py`: Cloudflare Python worker
 - `mobile_api_client.py`: small Python client for the worker API
+- `test_refresh.py`: checks when saved times are fetched again
 - `test_client.py`: end-to-end smoke test for the two mobile screens, API errors, and cache behavior
 - `cf-requirements.txt`: Python requirements bundled into the worker runtime
 - `wrangler.toml`: worker and KV configuration
@@ -170,6 +171,7 @@ An app outside that Cloudflare account can't connect this way.
 ## Operational Notes
 
 - The worker serves from KV when cached data exists.
+- The Darul Islah copy fetches saved times again once they are an hour old (`CACHE_MAX_AGE_SECONDS`), and keeps serving the saved ones if Masjidal is down. The personal copy keeps saved times for good, apart from the daily refresh.
 - The daily cron refreshes the current month payload.
 - Local `wrangler dev` does not auto-run scheduled jobs; trigger them manually if needed:
 

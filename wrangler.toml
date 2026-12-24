@@ -25,6 +25,11 @@ account_id = "e3ae72d6e65ae4c1039a15185da170e0"
 workers_dev = false
 preview_urls = false
 
+# Fetch saved times again once they are an hour old, so changes to iqamah times
+# reach the website. The personal copy doesn't set this and keeps them for good.
+[env.org.vars]
+CACHE_MAX_AGE_SECONDS = "3600"
+
 [[env.org.kv_namespaces]]
 binding = "SALAH_KV"
 id = "b4fc4266b292455da9c6b137c7547e32"
