@@ -1,7 +1,6 @@
 name = "salah-times"
-main = "src/worker.py"
+main = "src/worker.ts"
 compatibility_date = "2024-03-12"
-compatibility_flags = ["python_workers"]
 
 [triggers]
 crons = ["0 0 * * *"]

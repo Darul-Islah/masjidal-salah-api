@@ -9,18 +9,18 @@ The worker is cache-first with Cloudflare KV and can be deployed automatically f
 
 ## What This Repo Contains
 
-- `src/worker.py`: Cloudflare Python worker
+- `src/worker.ts`: Cloudflare worker, in TypeScript
 - `mobile_api_client.py`: small Python client for the worker API
-- `test_refresh.py`: checks when saved times are fetched again
+- `src/worker.test.ts`: unit tests for caching, refreshing and parameter checks
 - `test_client.py`: end-to-end smoke test for the two mobile screens, API errors, and cache behavior
-- `cf-requirements.txt`: Python requirements bundled into the worker runtime
+- `cf-requirements.txt`: Python packages the smoke test needs (the worker has none)
 - `wrangler.toml`: worker and KV configuration
 
 ## Prerequisites
 
 - Cloudflare account with Workers enabled
 - A Masjidal masjid ID
-- Bun installed for Wrangler commands
+- Bun installed for Wrangler commands and unit tests
 - Python 3.13+ and `uv` for the local smoke test
 
 ## One-Time Setup
@@ -76,7 +76,17 @@ bunx wrangler dev
 
 The worker will be available at `http://127.0.0.1:8787`.
 
-### 2. Run the mobile smoke test
+### 2. Run the type check and unit tests
+
+These need neither the running worker nor Masjidal:
+
+```bash
+bun install
+bun run check
+bun test
+```
+
+### 3. Run the mobile smoke test
 
 WSL or macOS:
 
@@ -126,6 +136,7 @@ bunx wrangler deploy
 GitHub Actions is configured to:
 
 - run on every push and pull request
+- check types and run the unit tests
 - start the worker locally in CI
 - run `test_client.py` against the live local worker
 - deploy automatically on pushes to `main`, to two Cloudflare accounts
@@ -172,6 +183,7 @@ An app outside that Cloudflare account can't connect this way.
 
 - The worker serves from KV when cached data exists.
 - The Darul Islah copy fetches saved times again once they are an hour old (`CACHE_MAX_AGE_SECONDS`), and keeps serving the saved ones if Masjidal is down. The personal copy keeps saved times for good, apart from the daily refresh.
+- Answers from Masjidal without any times are passed on but never saved.
 - The daily cron refreshes the current month payload.
 - Local `wrangler dev` does not auto-run scheduled jobs; trigger them manually if needed:
 

@@ -24,7 +24,7 @@ The worker is cache-first:
 | --- | --- | --- | --- | --- |
 | `from_date` | No | `YYYY-MM-DD` | First day of current month | Inclusive start date |
 | `to_date` | No | `YYYY-MM-DD` | Last day of current month | Inclusive end date |
-| `masjid_detail` | No | `yes` or `no` | `yes` | Passed through to Masjidal |
+| `masjid_detail` | No | `yes` or `no` | `yes` | Passed through to Masjidal; anything else is a `400` |
 
 ## Example Request
 
@@ -35,7 +35,7 @@ GET /api/time-range?from_date=2026-03-01&to_date=2026-03-31
 ## Cache Behavior
 
 - `HIT`: payload came from KV
-- `MISS`: payload came from Masjidal and was written into KV
+- `MISS`: payload came from Masjidal and, if it contained times, was written into KV
 - `BYPASS`: payload came from Masjidal because no `SALAH_KV` binding is configured
 
 By default a saved payload is kept for good. When `CACHE_MAX_AGE_SECONDS` is set, as it is on the Darul Islah copy, a payload older than that is fetched again:
@@ -123,7 +123,7 @@ The worker returns the full upstream JSON payload from Masjidal.
 
 ### 400 Bad Request
 
-Returned when a date is invalid or the range is reversed.
+Returned when a date is invalid, the range is reversed, or `masjid_detail` is not `yes` or `no`.
 
 ```json
 {
@@ -137,6 +137,12 @@ Returned when a date is invalid or the range is reversed.
 }
 ```
 
+```json
+{
+  "error": "masjid_detail must be yes or no."
+}
+```
+
 ### 404 Not Found
 
 Returned for any path other than `/` or `/api/time-range`.
@@ -144,4 +150,8 @@ Returned for any path other than `/` or `/api/time-range`.
 ### 405 Method Not Allowed
 
 Returned for non-`GET` requests other than `OPTIONS`.
+
+### 502 Bad Gateway
+
+Returned when Masjidal can't be reached and there are no saved times to serve.
 
