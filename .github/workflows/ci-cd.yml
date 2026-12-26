@@ -49,8 +49,11 @@ jobs:
           uv venv .venv --python 3.13
           uv pip install --python .venv/bin/python -r cf-requirements.txt
 
-      - name: Test when saved times are refreshed
-        run: uv run --python .venv/bin/python test_refresh.py
+      - name: Check types and run unit tests
+        run: |
+          bun install --frozen-lockfile
+          bun run check
+          bun test
 
       - name: Run local worker smoke test
         run: |
